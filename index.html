@@ -1,0 +1,3319 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bridge — Data Analyst's Workbench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg-void: #060a14;
+  --bg-base: #0a0e1c;
+  --bg-surface: #0f1527;
+  --bg-panel: #131929;
+  --bg-raised: #18203a;
+  --bg-hover: #1d2744;
+  --bg-active: #223058;
+
+  --border-dim: #1a2340;
+  --border-base: #1f2d4e;
+  --border-bright: #2a3d6e;
+
+  --amber: #f0a500;
+  --amber-light: #f7c048;
+  --amber-dim: #c47d00;
+  --amber-glow: rgba(240, 165, 0, 0.12);
+
+  --teal: #00c8a0;
+  --teal-light: #00e8bc;
+  --teal-dim: #008f72;
+  --teal-glow: rgba(0, 200, 160, 0.10);
+
+  --violet: #7c6ef5;
+  --violet-light: #9d94f7;
+  --violet-dim: #4a3fd4;
+
+  --text-primary: #dde4f0;
+  --text-secondary: #7a8aaa;
+  --text-muted: #3d4e72;
+  --text-bright: #f0f4ff;
+  --text-code: #adc8ff;
+
+  --red: #f05060;
+  --green: #30d080;
+  --yellow: #f0c040;
+  --blue: #4090f0;
+
+  --sidebar-w: 240px;
+  --results-h: 320px;
+  --header-h: 48px;
+
+  --font-display: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  --transition: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg-void);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ─── SCROLLBARS ─────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-base); }
+::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* ─── APP SHELL ──────────────────────────────────────── */
+#app {
+  display: grid;
+  grid-template-rows: var(--header-h) 1fr;
+  grid-template-columns: var(--sidebar-w) 1fr;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ─── HEADER ─────────────────────────────────────────── */
+#header {
+  grid-column: 1 / -1;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-base);
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 0 16px;
+  position: relative;
+  z-index: 100;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: 24px;
+  text-decoration: none;
+}
+
+.logo-mark {
+  width: 28px;
+  height: 28px;
+  background: linear-gradient(135deg, var(--amber), var(--teal));
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--bg-void);
+  letter-spacing: -0.5px;
+  flex-shrink: 0;
+}
+
+.logo-text {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--text-bright);
+  letter-spacing: -0.3px;
+}
+
+.logo-text span {
+  color: var(--amber);
+}
+
+.header-divider {
+  width: 1px;
+  height: 24px;
+  background: var(--border-base);
+  margin: 0 16px;
+}
+
+.header-pill {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  transition: var(--transition);
+  border: 1px solid transparent;
+}
+
+.header-pill.connected {
+  background: rgba(0, 200, 160, 0.1);
+  color: var(--teal);
+  border-color: rgba(0, 200, 160, 0.25);
+}
+
+.header-pill.disconnected {
+  background: rgba(240, 80, 96, 0.1);
+  color: var(--red);
+  border-color: rgba(240, 80, 96, 0.25);
+}
+
+.header-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  transition: var(--transition);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-base);
+}
+.btn-ghost:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  border-color: var(--border-bright);
+}
+
+.btn-amber {
+  background: var(--amber);
+  color: var(--bg-void);
+  font-weight: 600;
+}
+.btn-amber:hover {
+  background: var(--amber-light);
+}
+
+.btn-teal {
+  background: var(--teal);
+  color: var(--bg-void);
+  font-weight: 600;
+}
+.btn-teal:hover {
+  background: var(--teal-light);
+}
+
+.btn-icon {
+  padding: 6px;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  transition: var(--transition);
+}
+.btn-icon:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  border-color: var(--border-base);
+}
+
+/* ─── SIDEBAR ─────────────────────────────────────────── */
+#sidebar {
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border-base);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  gap: 1px;
+  border-bottom: 1px solid var(--border-dim);
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  transition: var(--transition);
+  border: 1px solid transparent;
+  user-select: none;
+}
+
+.nav-item svg { flex-shrink: 0; }
+
+.nav-item:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.nav-item.active {
+  background: var(--bg-active);
+  color: var(--amber);
+  border-color: var(--border-bright);
+}
+
+.nav-item.active .nav-icon { color: var(--amber); }
+
+.nav-badge {
+  margin-left: auto;
+  min-width: 18px;
+  height: 18px;
+  background: var(--amber-glow);
+  border: 1px solid var(--amber-dim);
+  color: var(--amber);
+  border-radius: 9px;
+  font-size: 10px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+}
+
+.sidebar-section {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.sidebar-section-title {
+  font-size: 10px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 8px 10px 4px;
+}
+
+/* CONNECTION LIST */
+.conn-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: var(--transition);
+  border: 1px solid transparent;
+  position: relative;
+}
+
+.conn-item:hover { background: var(--bg-hover); }
+
+.conn-item.active {
+  background: var(--bg-active);
+  border-color: var(--border-bright);
+}
+
+.conn-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.conn-dot.online { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.conn-dot.offline { background: var(--text-muted); }
+.conn-dot.error { background: var(--red); }
+
+.conn-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conn-type {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+/* SCHEMA TREE */
+.schema-tree { padding: 4px 0; }
+.tree-node {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px 5px 0;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: var(--transition);
+  font-size: 12px;
+  user-select: none;
+}
+.tree-node:hover { background: var(--bg-hover); }
+.tree-node .tree-caret {
+  width: 14px;
+  font-size: 9px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+.tree-node .tree-icon {
+  font-size: 10px;
+  width: 14px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.tree-node .tree-label {
+  color: var(--text-secondary);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tree-node:hover .tree-label { color: var(--text-primary); }
+.tree-node.table .tree-label { color: var(--teal); }
+.tree-node.column .tree-label { color: var(--text-secondary); font-size: 11px; }
+.tree-node .tree-type {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-muted);
+  margin-left: auto;
+  padding-right: 4px;
+}
+.tree-children {
+  padding-left: 12px;
+  border-left: 1px solid var(--border-dim);
+  margin-left: 16px;
+}
+
+/* ─── MAIN CONTENT ───────────────────────────────────── */
+#main {
+  display: grid;
+  grid-template-rows: 1fr var(--results-h);
+  overflow: hidden;
+  position: relative;
+}
+
+/* ─── EDITOR AREA ─────────────────────────────────────── */
+#editor-area {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-base);
+}
+
+.tabs-bar {
+  display: flex;
+  align-items: center;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-base);
+  padding: 0 8px;
+  gap: 0;
+  height: 36px;
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+.tabs-bar::-webkit-scrollbar { height: 2px; }
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  height: 36px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  transition: var(--transition);
+  white-space: nowrap;
+  border-right: 1px solid var(--border-dim);
+  flex-shrink: 0;
+}
+
+.tab:hover { color: var(--text-primary); background: var(--bg-hover); }
+
+.tab.active {
+  color: var(--amber);
+  border-bottom-color: var(--amber);
+  background: var(--bg-base);
+}
+
+.tab-close {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: var(--text-muted);
+  transition: var(--transition);
+}
+.tab-close:hover { background: var(--red); color: white; }
+
+.tab-add {
+  padding: 0 10px;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 16px;
+  transition: var(--transition);
+  display: flex;
+  align-items: center;
+  height: 36px;
+}
+.tab-add:hover { color: var(--amber); }
+
+/* ─── TOOLBAR ─────────────────────────────────────────── */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-dim);
+  flex-shrink: 0;
+}
+
+.toolbar-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--border-base);
+  margin: 0 2px;
+}
+
+.toolbar-select {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-base);
+  color: var(--text-primary);
+  border-radius: var(--radius-md);
+  padding: 4px 8px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  cursor: pointer;
+  outline: none;
+  height: 28px;
+}
+
+.toolbar-select:focus { border-color: var(--amber); }
+
+/* ─── SQL EDITOR ──────────────────────────────────────── */
+#sql-editor-wrapper {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.editor-gutter {
+  display: flex;
+  height: 100%;
+}
+
+.line-numbers {
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border-dim);
+  padding: 16px 12px 16px 16px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 20px;
+  user-select: none;
+  text-align: right;
+  flex-shrink: 0;
+  min-width: 48px;
+}
+
+#sql-textarea {
+  flex: 1;
+  background: var(--bg-base);
+  color: var(--text-code);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  padding: 16px;
+  border: none;
+  resize: none;
+  outline: none;
+  tab-size: 2;
+  caret-color: var(--amber);
+  overflow-y: auto;
+}
+
+#sql-textarea::selection {
+  background: rgba(240, 165, 0, 0.2);
+}
+
+.editor-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 12px;
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border-dim);
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.status-item { display: flex; align-items: center; gap: 4px; }
+.status-dot { width: 6px; height: 6px; border-radius: 50%; }
+
+/* ─── CONTENT PANELS ──────────────────────────────────── */
+.panel {
+  display: none;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+.panel.visible { display: flex; }
+
+/* ─── DATA EXPLORER ───────────────────────────────────── */
+#explorer-panel {
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.explorer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.table-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  cursor: pointer;
+  transition: var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+
+.table-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--teal), var(--amber));
+  opacity: 0;
+  transition: var(--transition);
+}
+
+.table-card:hover {
+  border-color: var(--border-bright);
+  background: var(--bg-raised);
+  transform: translateY(-1px);
+}
+
+.table-card:hover::before { opacity: 1; }
+
+.table-card-name {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--teal);
+  margin-bottom: 6px;
+}
+
+.table-card-meta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.meta-chip {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-dim);
+  color: var(--text-muted);
+}
+
+.meta-chip.rows { color: var(--amber); border-color: var(--amber-dim); background: var(--amber-glow); }
+.meta-chip.cols { color: var(--violet-light); border-color: var(--violet-dim); background: rgba(124,110,245,0.08); }
+
+/* ─── COLUMN STATS ────────────────────────────────────── */
+.col-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.col-stat-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-md);
+  padding: 12px;
+}
+
+.col-stat-name {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-code);
+  margin-bottom: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.col-stat-type {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.mini-bar {
+  height: 4px;
+  background: var(--bg-panel);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.mini-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--teal), var(--amber));
+  border-radius: 2px;
+  transition: width 0.5s ease;
+}
+
+.col-stat-nums {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+/* ─── RESULTS AREA ────────────────────────────────────── */
+#results-area {
+  border-top: 2px solid var(--border-base);
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+.results-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-base);
+  flex-shrink: 0;
+}
+
+.results-title {
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.results-meta {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+.results-meta .count { color: var(--teal); font-weight: 600; }
+.results-meta .time { color: var(--amber); }
+
+.results-tabs {
+  display: flex;
+  align-items: center;
+  margin-left: 16px;
+  gap: 0;
+}
+
+.results-tab {
+  padding: 4px 12px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  color: var(--text-muted);
+  border-bottom: 2px solid transparent;
+  transition: var(--transition);
+}
+
+.results-tab:hover { color: var(--text-primary); }
+.results-tab.active { color: var(--amber); border-bottom-color: var(--amber); }
+
+.results-actions { margin-left: auto; display: flex; gap: 6px; }
+
+/* ─── DATA TABLE ──────────────────────────────────────── */
+.data-table-wrapper {
+  flex: 1;
+  overflow: auto;
+  position: relative;
+}
+
+.data-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.data-table th {
+  background: var(--bg-panel);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 8px 12px;
+  text-align: left;
+  border-right: 1px solid var(--border-dim);
+  border-bottom: 1px solid var(--border-base);
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  cursor: pointer;
+  user-select: none;
+}
+
+.data-table th:hover { background: var(--bg-raised); color: var(--amber); }
+.data-table th .sort-icon { font-size: 9px; margin-left: 4px; color: var(--text-muted); }
+
+.data-table td {
+  padding: 6px 12px;
+  border-right: 1px solid var(--border-dim);
+  border-bottom: 1px solid var(--border-dim);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  max-width: 240px;
+  text-overflow: ellipsis;
+}
+
+.data-table tr:hover td { background: var(--bg-hover); }
+.data-table tr:nth-child(even) td { background: rgba(255,255,255,0.01); }
+
+.data-table td.num { color: var(--amber-light); text-align: right; }
+.data-table td.null { color: var(--text-muted); font-style: italic; }
+.data-table td.bool-true { color: var(--green); }
+.data-table td.bool-false { color: var(--red); }
+
+/* ─── CHART AREA ──────────────────────────────────────── */
+#chart-panel {
+  flex: 1;
+  display: none;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+#chart-panel.visible { display: block; }
+
+.chart-builder {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 12px;
+  height: 100%;
+}
+
+.chart-config {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+
+.config-label {
+  font-size: 10px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.config-select {
+  width: 100%;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-base);
+  color: var(--text-primary);
+  border-radius: var(--radius-md);
+  padding: 6px 8px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  outline: none;
+}
+.config-select:focus { border-color: var(--amber); }
+
+.chart-type-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.chart-type-btn {
+  padding: 8px 6px;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-size: 11px;
+  cursor: pointer;
+  text-align: center;
+  transition: var(--transition);
+  font-family: var(--font-body);
+}
+
+.chart-type-btn:hover { border-color: var(--border-bright); color: var(--text-primary); }
+.chart-type-btn.active { border-color: var(--amber); color: var(--amber); background: var(--amber-glow); }
+
+.chart-canvas-wrap {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  min-height: 250px;
+}
+
+/* ─── AI PANEL ────────────────────────────────────────── */
+#ai-panel {
+  position: absolute;
+  right: 0; top: 0; bottom: 0;
+  width: 320px;
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border-base);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform var(--transition-slow);
+  z-index: 50;
+}
+
+#ai-panel.open { transform: translateX(0); }
+
+.ai-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-base);
+  flex-shrink: 0;
+}
+
+.ai-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: linear-gradient(135deg, rgba(124,110,245,0.15), rgba(0,200,160,0.1));
+  border: 1px solid var(--violet-dim);
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  color: var(--violet-light);
+}
+
+.ai-pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--teal);
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.3); opacity: 0.7; }
+}
+
+.ai-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ai-message {
+  display: flex;
+  gap: 8px;
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.ai-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.ai-avatar.ai { background: linear-gradient(135deg, var(--violet-dim), var(--teal-dim)); color: white; }
+.ai-avatar.user { background: var(--bg-raised); color: var(--amber); border: 1px solid var(--border-bright); }
+
+.ai-bubble {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-base);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  flex: 1;
+}
+
+.ai-bubble.user { background: var(--bg-active); border-color: var(--border-bright); }
+
+.ai-bubble code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--bg-panel);
+  padding: 2px 5px;
+  border-radius: 3px;
+  color: var(--teal);
+}
+
+.ai-bubble pre {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-dim);
+  border-radius: 4px;
+  padding: 10px;
+  margin-top: 8px;
+  overflow-x: auto;
+  color: var(--text-code);
+  line-height: 1.5;
+}
+
+.ai-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.ai-suggestion {
+  padding: 4px 10px;
+  border: 1px solid var(--border-bright);
+  border-radius: 20px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.ai-suggestion:hover { border-color: var(--teal); color: var(--teal); background: var(--teal-glow); }
+
+.ai-input-area {
+  padding: 12px;
+  border-top: 1px solid var(--border-base);
+  flex-shrink: 0;
+}
+
+.ai-input-wrap {
+  display: flex;
+  gap: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-md);
+  padding: 6px 8px;
+  transition: var(--transition);
+}
+
+.ai-input-wrap:focus-within { border-color: var(--violet-dim); }
+
+#ai-input {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 12px;
+  resize: none;
+  line-height: 1.4;
+  caret-color: var(--violet-light);
+}
+
+.ai-send-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, var(--violet-dim), var(--teal-dim));
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  transition: var(--transition);
+  flex-shrink: 0;
+  align-self: flex-end;
+}
+.ai-send-btn:hover { opacity: 0.9; transform: scale(1.05); }
+
+/* ─── DASHBOARD PANEL ─────────────────────────────────── */
+#dashboard-panel {
+  padding: 16px;
+  overflow-y: auto;
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+}
+#dashboard-panel.visible { display: flex; }
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.kpi-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  position: relative;
+  overflow: hidden;
+}
+
+.kpi-card::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 2px;
+}
+
+.kpi-card.amber::after { background: var(--amber); }
+.kpi-card.teal::after { background: var(--teal); }
+.kpi-card.violet::after { background: var(--violet); }
+.kpi-card.red::after { background: var(--red); }
+.kpi-card.green::after { background: var(--green); }
+.kpi-card.blue::after { background: var(--blue); }
+
+.kpi-label {
+  font-size: 10px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.kpi-value {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text-bright);
+  letter-spacing: -1px;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+
+.kpi-delta {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.kpi-delta.up { color: var(--green); }
+.kpi-delta.down { color: var(--red); }
+
+.dashboard-chart-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  grid-column: span 2;
+}
+
+.dashboard-chart-card.full { grid-column: span 3; }
+
+.card-title {
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--font-display);
+  color: var(--text-primary);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-title-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+/* ─── MODAL ───────────────────────────────────────────── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(6,10,20,0.85);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  transition: var(--transition-slow);
+}
+
+.modal-overlay.open {
+  opacity: 1;
+  visibility: visible;
+}
+
+.modal {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius-lg);
+  width: 520px;
+  max-height: 80vh;
+  overflow-y: auto;
+  transform: translateY(-20px);
+  transition: transform var(--transition-slow);
+  box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+}
+
+.modal-overlay.open .modal {
+  transform: translateY(0);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--border-base);
+}
+
+.modal-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+
+.modal-body { padding: 20px; }
+
+.form-group { margin-bottom: 16px; }
+
+.form-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.form-input {
+  width: 100%;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-base);
+  color: var(--text-primary);
+  border-radius: var(--radius-md);
+  padding: 8px 12px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  outline: none;
+  transition: var(--transition);
+}
+
+.form-input:focus { border-color: var(--amber); box-shadow: 0 0 0 3px var(--amber-glow); }
+
+.form-input::placeholder { color: var(--text-muted); }
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.db-type-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.db-type-btn {
+  padding: 10px 8px;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: center;
+  transition: var(--transition);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.db-type-btn:hover { border-color: var(--border-bright); color: var(--text-primary); }
+.db-type-btn.active { border-color: var(--teal); color: var(--teal); background: var(--teal-glow); }
+
+.db-type-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+
+.modal-footer {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border-base);
+}
+
+/* ─── QUERY HISTORY ───────────────────────────────────── */
+.history-list { display: flex; flex-direction: column; gap: 4px; }
+
+.history-item {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.history-item:hover { border-color: var(--border-bright); background: var(--bg-raised); }
+
+.history-sql {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-code);
+  margin-bottom: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-meta {
+  display: flex;
+  gap: 8px;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+.history-meta .rows { color: var(--teal); }
+.history-meta .time-ago { color: var(--text-muted); }
+
+/* ─── TOAST NOTIFICATIONS ─────────────────────────────── */
+.toast-container {
+  position: fixed;
+  top: 56px;
+  right: 16px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.toast {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 240px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  pointer-events: all;
+  animation: toastIn 0.25s ease;
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(100%); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.toast.success { border-color: var(--green); }
+.toast.error { border-color: var(--red); }
+.toast.info { border-color: var(--teal); }
+.toast-icon { font-size: 14px; flex-shrink: 0; }
+
+/* ─── LOADING STATES ──────────────────────────────────── */
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--border-base);
+  border-top-color: var(--amber);
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.skeleton {
+  background: linear-gradient(90deg, var(--bg-surface) 25%, var(--bg-raised) 50%, var(--bg-surface) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: var(--radius-sm);
+}
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+/* ─── SEARCH BAR ──────────────────────────────────────── */
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-md);
+  padding: 6px 10px;
+  transition: var(--transition);
+}
+
+.search-bar:focus-within { border-color: var(--amber); }
+
+.search-bar input {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 12px;
+}
+
+.search-bar input::placeholder { color: var(--text-muted); }
+
+/* ─── KEYBOARD SHORTCUTS HINT ─────────────────────────── */
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 5px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border-bright);
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+/* ─── RESIZE HANDLE ───────────────────────────────────── */
+.resize-handle {
+  height: 4px;
+  background: transparent;
+  cursor: row-resize;
+  position: absolute;
+  top: -2px;
+  left: 0; right: 0;
+  z-index: 20;
+  transition: var(--transition);
+}
+.resize-handle:hover { background: var(--amber); }
+
+/* ─── SECTION HEADER ──────────────────────────────────── */
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--border-dim);
+  margin-bottom: 12px;
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+
+.section-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-left: auto;
+}
+
+/* ─── EMPTY STATE ─────────────────────────────────────── */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 12px;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 32px;
+}
+
+.empty-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-raised);
+  border: 1px solid var(--border-base);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+
+.empty-title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.empty-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  max-width: 280px;
+  line-height: 1.6;
+}
+
+/* ─── PROGRESS BAR ────────────────────────────────────── */
+.progress-bar {
+  height: 2px;
+  background: var(--bg-raised);
+  border-radius: 1px;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--amber), var(--teal));
+  border-radius: 1px;
+  transition: width 0.4s ease;
+}
+
+/* ─── FREQUENCY CHART ─────────────────────────────────── */
+.freq-bar-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.freq-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-secondary);
+  width: 80px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.freq-track {
+  flex: 1;
+  height: 6px;
+  background: var(--bg-panel);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.freq-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--teal-dim), var(--teal));
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+.freq-count {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  width: 36px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+/* ─── QUERY RUNNING STATE ─────────────────────────────── */
+#run-query-btn.running {
+  background: var(--red);
+  animation: none;
+}
+
+#run-query-btn.running::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid rgba(255,255,255,0.5);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  margin-right: 4px;
+}
+
+/* ─── RESPONSIVE MAIN TABS ────────────────────────────── */
+.main-tab-bar {
+  display: flex;
+  align-items: center;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-base);
+  padding: 0 12px;
+  height: 38px;
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+.main-tab {
+  padding: 0 14px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  border-bottom: 2px solid transparent;
+  transition: var(--transition);
+  white-space: nowrap;
+}
+
+.main-tab:hover { color: var(--text-primary); }
+.main-tab.active { color: var(--amber); border-bottom-color: var(--amber); }
+
+.main-tab-icon { font-size: 14px; }
+
+/* ─── SCROLLABLE PANEL ────────────────────────────────── */
+.scroll-panel { overflow-y: auto; flex: 1; }
+
+/* ─── PROFILE PANEL DETAIL ────────────────────────────── */
+#profile-detail {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+#profile-detail.visible { display: flex; }
+
+/* ─── Utility ─────────────────────────────────────────── */
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.items-center { align-items: center; }
+.gap-2 { gap: 8px; }
+.gap-3 { gap: 12px; }
+.ml-auto { margin-left: auto; }
+.text-amber { color: var(--amber); }
+.text-teal { color: var(--teal); }
+.text-muted { color: var(--text-muted); }
+.text-secondary { color: var(--text-secondary); }
+.text-mono { font-family: var(--font-mono); }
+.text-xs { font-size: 11px; }
+.text-sm { font-size: 12px; }
+.font-display { font-family: var(--font-display); }
+.p-4 { padding: 16px; }
+.p-3 { padding: 12px; }
+.mb-3 { margin-bottom: 12px; }
+.mb-2 { margin-bottom: 8px; }
+.hidden { display: none !important; }
+.overflow-y { overflow-y: auto; }
+
+/* ─── LIGHT THEME ─────────────────────────────────────── */
+[data-theme="light"] {
+  --bg-void: #f0f2f7;
+  --bg-base: #f5f7fb;
+  --bg-surface: #ffffff;
+  --bg-panel: #eef0f7;
+  --bg-raised: #e8eaf3;
+  --bg-hover: #e0e3ef;
+  --bg-active: #d6daf0;
+
+  --border-dim: #d0d4e8;
+  --border-base: #c4c9df;
+  --border-bright: #a8b0d0;
+
+  --text-primary: #1a2040;
+  --text-secondary: #4a5580;
+  --text-muted: #8a96b8;
+  --text-bright: #0a0e24;
+  --text-code: #1a40a0;
+
+  --amber-glow: rgba(200, 110, 0, 0.08);
+  --teal-glow: rgba(0, 140, 110, 0.08);
+}
+
+[data-theme="light"] .data-table th { background: var(--bg-panel); }
+[data-theme="light"] #sql-textarea { background: var(--bg-surface); }
+[data-theme="light"] .line-numbers { background: var(--bg-panel); }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- ─── HEADER ─────────────────────────────────────── -->
+  <header id="header">
+    <a class="logo" href="#">
+      <div class="logo-mark">B</div>
+      <div class="logo-text">Bridge<span>.</span></div>
+    </a>
+
+    <div class="header-divider"></div>
+
+    <div id="conn-status" class="header-pill connected" onclick="openModal('conn-modal')">
+      PostgreSQL &bull; analytics_db &bull; localhost:5432
+    </div>
+
+    <div class="header-divider"></div>
+
+    <span class="text-muted text-xs text-mono" style="display:flex;align-items:center;gap:4px;">
+      <span class="kbd">Ctrl</span><span class="kbd">Enter</span> Run &nbsp;
+      <span class="kbd">Ctrl</span><span class="kbd">S</span> Save
+    </span>
+
+    <div class="header-actions">
+      <button class="btn btn-ghost" onclick="toggleTheme()">
+        <svg id="theme-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+        Theme
+      </button>
+      <button class="btn btn-ghost" onclick="exportAnalysis()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export
+      </button>
+      <button class="btn btn-amber" onclick="toggleAI()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        AI Assistant
+      </button>
+    </div>
+  </header>
+
+  <!-- ─── SIDEBAR ────────────────────────────────────── -->
+  <aside id="sidebar">
+    <nav class="sidebar-nav">
+      <div class="nav-item active" onclick="setMainView('editor', this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        SQL Editor
+        <span class="nav-badge">3</span>
+      </div>
+      <div class="nav-item" onclick="setMainView('explorer', this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Data Explorer
+      </div>
+      <div class="nav-item" onclick="setMainView('visualize', this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Visualize
+      </div>
+      <div class="nav-item" onclick="setMainView('dashboard', this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-item" onclick="setMainView('history', this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        History
+      </div>
+    </nav>
+
+    <div class="sidebar-section scroll-panel">
+      <div class="sidebar-section-title">Connections</div>
+
+      <div class="conn-item active" onclick="selectConn(this, 'analytics_db')">
+        <div class="conn-dot online"></div>
+        <div>
+          <div class="conn-name">analytics_db</div>
+          <div class="conn-type">PostgreSQL</div>
+        </div>
+      </div>
+      <div class="conn-item" onclick="selectConn(this, 'warehouse')">
+        <div class="conn-dot online"></div>
+        <div>
+          <div class="conn-name">warehouse</div>
+          <div class="conn-type">BigQuery</div>
+        </div>
+      </div>
+      <div class="conn-item" onclick="selectConn(this, 'staging')">
+        <div class="conn-dot offline"></div>
+        <div>
+          <div class="conn-name">staging</div>
+          <div class="conn-type">MySQL</div>
+        </div>
+      </div>
+
+      <button class="btn btn-ghost" style="width:100%;margin-top:8px;justify-content:center;" onclick="openModal('conn-modal')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New Connection
+      </button>
+
+      <div class="sidebar-section-title" style="margin-top:12px;">Schema</div>
+      <div class="schema-tree" id="schema-tree"></div>
+    </div>
+  </aside>
+
+  <!-- ─── MAIN CONTENT ───────────────────────────────── -->
+  <main id="main">
+    <div id="editor-area">
+      <!-- EDITOR VIEW -->
+      <div id="editor-view" class="panel visible" style="flex:1;overflow:hidden;display:flex;flex-direction:column;">
+        <div class="tabs-bar">
+          <div class="tab active" onclick="selectTab(this, 'tab1')">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            sales_analysis.sql
+            <span class="tab-close" onclick="closeTab(event, this)">×</span>
+          </div>
+          <div class="tab" onclick="selectTab(this, 'tab2')">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            user_retention.sql
+            <span class="tab-close" onclick="closeTab(event, this)">×</span>
+          </div>
+          <div class="tab" onclick="selectTab(this, 'tab3')">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            cohort_report.sql
+            <span class="tab-close" onclick="closeTab(event, this)">×</span>
+          </div>
+          <div class="tab-add" onclick="addTab()">+</div>
+        </div>
+
+        <div class="toolbar">
+          <button id="run-query-btn" class="btn btn-amber" onclick="runQuery()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Run Query
+          </button>
+          <button class="btn btn-ghost" onclick="formatSQL()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" y1="10" x2="7" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="21" y1="18" x2="7" y2="18"/></svg>
+            Format
+          </button>
+          <button class="btn btn-ghost" onclick="explainQuery()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            Explain
+          </button>
+          <div class="toolbar-sep"></div>
+          <select class="toolbar-select" id="conn-select">
+            <option>analytics_db (PostgreSQL)</option>
+            <option>warehouse (BigQuery)</option>
+            <option>staging (MySQL)</option>
+          </select>
+          <div class="toolbar-sep"></div>
+          <span class="text-xs text-muted text-mono" id="selection-info">Ln 1, Col 1</span>
+          <div style="margin-left:auto;">
+            <button class="btn btn-ghost" onclick="saveQuery()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              Save
+            </button>
+          </div>
+        </div>
+
+        <div id="sql-editor-wrapper">
+          <div class="editor-gutter" style="height:100%;">
+            <div class="line-numbers" id="line-numbers">1</div>
+            <textarea id="sql-textarea" spellcheck="false" oninput="updateLineNumbers()" onclick="updateCursor()" onkeyup="updateCursor()" onkeydown="handleTabKey(event)">-- Bridge Workbench — Sales Analysis
+-- Run with Ctrl+Enter  |  Format with Ctrl+Shift+F
+
+SELECT
+  DATE_TRUNC('month', o.created_at) AS month,
+  p.category,
+  COUNT(DISTINCT o.customer_id) AS unique_customers,
+  COUNT(o.id) AS total_orders,
+  SUM(o.revenue) AS total_revenue,
+  AVG(o.revenue) AS avg_order_value,
+  ROUND(
+    100.0 * SUM(o.revenue) /
+    SUM(SUM(o.revenue)) OVER (PARTITION BY DATE_TRUNC('month', o.created_at)),
+    2
+  ) AS revenue_share_pct
+FROM orders o
+  JOIN products p ON o.product_id = p.id
+  JOIN customers c ON o.customer_id = c.id
+WHERE
+  o.created_at >= '2024-01-01'
+  AND o.status NOT IN ('cancelled', 'refunded')
+  AND c.tier IN ('gold', 'platinum', 'enterprise')
+GROUP BY 1, 2
+ORDER BY 1 DESC, total_revenue DESC
+LIMIT 1000;</textarea>
+          </div>
+
+          <div class="editor-status">
+            <div class="status-item">
+              <div class="status-dot" style="background:var(--green);"></div>
+              <span>Connected</span>
+            </div>
+            <span>analytics_db</span>
+            <span>PostgreSQL 15.2</span>
+            <div style="margin-left:auto;" class="text-xs text-muted" id="cursor-pos">Ln 1, Col 1</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EXPLORER VIEW -->
+      <div id="explorer-view" class="panel" style="flex:1;overflow:hidden;">
+        <div class="main-tab-bar">
+          <div class="main-tab active" onclick="setExplorerTab('tables', this)">Tables & Views</div>
+          <div class="main-tab" onclick="setExplorerTab('profile', this)">Column Profile</div>
+          <div class="main-tab" onclick="setExplorerTab('stats', this)">Summary Stats</div>
+        </div>
+        <div id="explorer-panel" class="visible" style="height:calc(100% - 38px);overflow-y:auto;padding:16px;">
+          <div class="section-header">
+            <div class="section-title">analytics_db</div>
+            <div class="search-bar" style="width:220px;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" placeholder="Search tables..." oninput="filterTables(this.value)">
+            </div>
+            <div class="section-sub text-mono text-xs">12 tables &bull; 3 views</div>
+          </div>
+          <div class="explorer-grid" id="table-grid"></div>
+        </div>
+        <div id="profile-panel" style="display:none;height:calc(100% - 38px);overflow-y:auto;padding:16px;">
+          <div class="section-header">
+            <div class="section-title">orders — Column Profile</div>
+            <button class="btn btn-ghost" onclick="setExplorerTab('tables', document.querySelector('.main-tab'))">Back</button>
+          </div>
+          <div class="col-stats-grid" id="col-stats-grid"></div>
+          <div id="freq-section" style="margin-top:16px;"></div>
+        </div>
+        <div id="stats-panel" style="display:none;height:calc(100% - 38px);overflow-y:auto;padding:16px;">
+          <div class="section-header">
+            <div class="section-title">Summary Statistics</div>
+          </div>
+          <div id="stats-content"></div>
+        </div>
+      </div>
+
+      <!-- VISUALIZE VIEW -->
+      <div id="visualize-view" class="panel" style="flex:1;overflow:hidden;">
+        <div id="chart-panel" class="visible" style="height:100%;overflow-y:auto;padding:16px;">
+          <div class="section-header">
+            <div class="section-title">Chart Builder</div>
+            <button class="btn btn-teal" onclick="saveChart()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/></svg>
+              Save to Dashboard
+            </button>
+          </div>
+          <div class="chart-builder">
+            <div class="chart-config">
+              <div>
+                <div class="config-label">Chart Type</div>
+                <div class="chart-type-grid">
+                  <div class="chart-type-btn active" onclick="setChartType('bar', this)">Bar</div>
+                  <div class="chart-type-btn" onclick="setChartType('line', this)">Line</div>
+                  <div class="chart-type-btn" onclick="setChartType('scatter', this)">Scatter</div>
+                  <div class="chart-type-btn" onclick="setChartType('doughnut', this)">Donut</div>
+                  <div class="chart-type-btn" onclick="setChartType('radar', this)">Radar</div>
+                  <div class="chart-type-btn" onclick="setChartType('polarArea', this)">Polar</div>
+                </div>
+              </div>
+              <div>
+                <div class="config-label">X Axis</div>
+                <select class="config-select" id="x-axis-select" onchange="updateChart()">
+                  <option>month</option>
+                  <option>category</option>
+                  <option>region</option>
+                </select>
+              </div>
+              <div>
+                <div class="config-label">Y Axis</div>
+                <select class="config-select" id="y-axis-select" onchange="updateChart()">
+                  <option>total_revenue</option>
+                  <option>unique_customers</option>
+                  <option>total_orders</option>
+                  <option>avg_order_value</option>
+                </select>
+              </div>
+              <div>
+                <div class="config-label">Group By</div>
+                <select class="config-select" onchange="updateChart()">
+                  <option>None</option>
+                  <option>category</option>
+                  <option>region</option>
+                  <option>tier</option>
+                </select>
+              </div>
+              <div>
+                <div class="config-label">Color Theme</div>
+                <select class="config-select" id="color-theme" onchange="updateChart()">
+                  <option value="amber">Amber</option>
+                  <option value="teal">Teal</option>
+                  <option value="mixed">Mixed</option>
+                  <option value="violet">Violet</option>
+                </select>
+              </div>
+              <div>
+                <div class="config-label">Options</div>
+                <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);cursor:pointer;margin-bottom:6px;">
+                  <input type="checkbox" checked onchange="updateChart()"> Show Legend
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);cursor:pointer;margin-bottom:6px;">
+                  <input type="checkbox" checked onchange="updateChart()"> Show Grid
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);cursor:pointer;">
+                  <input type="checkbox" onchange="updateChart()"> Smooth Lines
+                </label>
+              </div>
+            </div>
+            <div class="chart-canvas-wrap">
+              <canvas id="main-chart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DASHBOARD VIEW -->
+      <div id="dashboard-view" class="panel" style="flex:1;overflow:hidden;">
+        <div id="dashboard-panel" style="display:flex;height:100%;">
+          <div class="section-header">
+            <div class="section-title">Analytics Dashboard</div>
+            <span class="text-xs text-muted">Last updated: just now</span>
+            <button class="btn btn-ghost" style="margin-left:auto;" onclick="exportDashboard()">Export PDF</button>
+          </div>
+          <div class="dashboard-grid" id="dashboard-grid"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+            <div class="dashboard-chart-card">
+              <div class="card-title">
+                <div class="card-title-dot" style="background:var(--amber);"></div>
+                Revenue by Category
+              </div>
+              <canvas id="dash-chart-1" height="160"></canvas>
+            </div>
+            <div class="dashboard-chart-card">
+              <div class="card-title">
+                <div class="card-title-dot" style="background:var(--teal);"></div>
+                Monthly Trend
+              </div>
+              <canvas id="dash-chart-2" height="160"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- HISTORY VIEW -->
+      <div id="history-view" class="panel" style="flex:1;overflow:hidden;">
+        <div style="height:100%;overflow-y:auto;padding:16px;">
+          <div class="section-header">
+            <div class="section-title">Query History</div>
+            <div class="section-sub text-mono text-xs">24 queries this session</div>
+          </div>
+          <div class="history-list" id="history-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── RESULTS AREA ─────────────────────────────── -->
+    <div id="results-area">
+      <div class="resize-handle" id="resize-handle"></div>
+      <div class="results-header">
+        <div class="results-title">Results</div>
+        <div class="results-meta" id="results-meta">
+          <span>Run a query to see results</span>
+        </div>
+        <div class="results-tabs">
+          <div class="results-tab active" onclick="setResultsTab('table', this)">Table</div>
+          <div class="results-tab" onclick="setResultsTab('json', this)">JSON</div>
+          <div class="results-tab" onclick="setResultsTab('explain', this)">Explain Plan</div>
+        </div>
+        <div class="results-actions">
+          <button class="btn btn-ghost" onclick="exportCSV()">CSV</button>
+          <button class="btn btn-ghost" onclick="exportJSON()">JSON</button>
+          <button class="btn btn-ghost" onclick="exportExcel()">Excel</button>
+          <button class="btn btn-ghost" onclick="copyResults()">Copy</button>
+        </div>
+      </div>
+
+      <div id="results-table-view" class="data-table-wrapper">
+        <div class="empty-state" id="results-empty">
+          <div class="empty-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+          </div>
+          <div class="empty-title">No Results Yet</div>
+          <div class="empty-desc">Write a SQL query in the editor above and press <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span> to run it.</div>
+        </div>
+        <table class="data-table hidden" id="results-table">
+          <thead id="results-thead"></thead>
+          <tbody id="results-tbody"></tbody>
+        </table>
+      </div>
+
+      <div id="results-json-view" class="hidden" style="flex:1;overflow:auto;padding:12px;">
+        <pre id="results-json" style="font-family:var(--font-mono);font-size:11px;color:var(--text-code);line-height:1.6;"></pre>
+      </div>
+
+      <div id="results-explain-view" class="hidden" style="flex:1;overflow:auto;padding:16px;">
+        <div id="explain-content"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ─── AI PANEL ───────────────────────────────────────── -->
+<div id="ai-panel">
+  <div class="ai-header">
+    <div class="ai-badge">
+      <div class="ai-pulse"></div>
+      AI Assistant
+    </div>
+    <button class="btn-icon" onclick="toggleAI()" style="margin-left:auto;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+
+  <div class="ai-messages" id="ai-messages"></div>
+
+  <div class="ai-input-area">
+    <div class="ai-suggestions" id="ai-quick-prompts">
+      <div class="ai-suggestion" onclick="sendAI(this.textContent)">Explain this query</div>
+      <div class="ai-suggestion" onclick="sendAI(this.textContent)">Optimize for performance</div>
+      <div class="ai-suggestion" onclick="sendAI(this.textContent)">Generate Python equivalent</div>
+      <div class="ai-suggestion" onclick="sendAI(this.textContent)">Find index suggestions</div>
+    </div>
+    <div class="ai-input-wrap" style="margin-top:8px;">
+      <textarea id="ai-input" rows="2" placeholder="Ask anything about your data or SQL..." onkeydown="handleAIKeydown(event)"></textarea>
+      <button class="ai-send-btn" onclick="sendAI()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── CONNECTION MODAL ──────────────────────────────── -->
+<div class="modal-overlay" id="conn-modal-overlay" onclick="closeModalOnOverlay(event, 'conn-modal')">
+  <div class="modal" id="conn-modal">
+    <div class="modal-header">
+      <div style="width:32px;height:32px;background:linear-gradient(135deg,var(--teal-dim),var(--amber-dim));border-radius:8px;display:flex;align-items:center;justify-content:center;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+      </div>
+      <div class="modal-title">New Connection</div>
+      <button class="btn-icon" onclick="closeModal('conn-modal')" style="margin-left:auto;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <div class="form-label">Database Type</div>
+        <div class="db-type-grid">
+          <div class="db-type-btn active" onclick="selectDBType(this)">
+            <div class="db-type-icon" style="background:rgba(52,120,246,0.15);color:#3478f6;">PG</div>
+            PostgreSQL
+          </div>
+          <div class="db-type-btn" onclick="selectDBType(this)">
+            <div class="db-type-icon" style="background:rgba(240,128,0,0.15);color:#f08000;">MY</div>
+            MySQL
+          </div>
+          <div class="db-type-btn" onclick="selectDBType(this)">
+            <div class="db-type-icon" style="background:rgba(0,200,160,0.15);color:var(--teal);">SQ</div>
+            SQLite
+          </div>
+          <div class="db-type-btn" onclick="selectDBType(this)">
+            <div class="db-type-icon" style="background:rgba(66,133,244,0.15);color:#4285f4;">BQ</div>
+            BigQuery
+          </div>
+          <div class="db-type-btn" onclick="selectDBType(this)">
+            <div class="db-type-icon" style="background:rgba(124,110,245,0.15);color:var(--violet);">MS</div>
+            SQL Server
+          </div>
+          <div class="db-type-btn" onclick="selectDBType(this)">
+            <div class="db-type-icon" style="background:rgba(240,165,0,0.15);color:var(--amber);">CS</div>
+            CSV / Excel
+          </div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Connection Name</label>
+        <input class="form-input" type="text" placeholder="e.g. production_db">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Host</label>
+          <input class="form-input" type="text" placeholder="localhost">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Port</label>
+          <input class="form-input" type="text" placeholder="5432">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Database</label>
+        <input class="form-input" type="text" placeholder="analytics_db">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <input class="form-input" type="text" placeholder="analyst">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input class="form-input" type="password" placeholder="••••••••">
+        </div>
+      </div>
+      <div class="form-group">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--text-secondary);">
+          <input type="checkbox"> Read-only mode (prevents write operations)
+        </label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="testConnection()">Test Connection</button>
+      <button class="btn btn-ghost" onclick="closeModal('conn-modal')">Cancel</button>
+      <button class="btn btn-teal" onclick="saveConnection()">Save Connection</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── TOAST CONTAINER ───────────────────────────────── -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ══════════════════════════════════════════════════════
+//  BRIDGE — DATA ANALYST WORKBENCH
+//  Application State & Logic
+// ══════════════════════════════════════════════════════
+
+const state = {
+  theme: 'dark',
+  currentView: 'editor',
+  aiOpen: false,
+  queryRunning: false,
+  chartType: 'bar',
+  currentChartInstance: null,
+  dash1: null,
+  dash2: null,
+  results: null
+};
+
+// ─── MOCK DATA ────────────────────────────────────────
+const TABLES = [
+  { name: 'orders', rows: '1.2M', cols: 14, schema: 'public', type: 'table' },
+  { name: 'customers', rows: '248K', cols: 22, schema: 'public', type: 'table' },
+  { name: 'products', rows: '8.4K', cols: 11, schema: 'public', type: 'table' },
+  { name: 'order_items', rows: '3.8M', cols: 8, schema: 'public', type: 'table' },
+  { name: 'sessions', rows: '5.1M', cols: 18, schema: 'public', type: 'table' },
+  { name: 'events', rows: '14M', cols: 10, schema: 'analytics', type: 'table' },
+  { name: 'revenue_daily', rows: '1.8K', cols: 6, schema: 'analytics', type: 'view' },
+  { name: 'customer_ltv', rows: '248K', cols: 9, schema: 'analytics', type: 'view' },
+  { name: 'funnel_metrics', rows: '90', cols: 5, schema: 'analytics', type: 'view' },
+  { name: 'inventory', rows: '8.4K', cols: 12, schema: 'public', type: 'table' },
+  { name: 'categories', rows: '42', cols: 4, schema: 'public', type: 'table' },
+  { name: 'promotions', rows: '1.2K', cols: 9, schema: 'public', type: 'table' },
+];
+
+const COLUMNS = [
+  { name: 'id', type: 'BIGINT', nullPct: 0, distinct: 99.9, min: 1, max: 1200000 },
+  { name: 'customer_id', type: 'BIGINT', nullPct: 0.1, distinct: 24.8, min: 1, max: 248000 },
+  { name: 'product_id', type: 'INTEGER', nullPct: 0.2, distinct: 0.7, min: 1, max: 8400 },
+  { name: 'revenue', type: 'DECIMAL', nullPct: 1.2, distinct: 68.4, min: 0.99, max: 12480.00 },
+  { name: 'status', type: 'VARCHAR', nullPct: 0, distinct: 0.0005, min: null, max: null },
+  { name: 'created_at', type: 'TIMESTAMP', nullPct: 0, distinct: 95.2, min: '2020-01-01', max: '2024-12-31' },
+  { name: 'updated_at', type: 'TIMESTAMP', nullPct: 4.8, distinct: 92.1, min: '2020-01-01', max: '2024-12-31' },
+  { name: 'region', type: 'VARCHAR', nullPct: 0.5, distinct: 0.0006, min: null, max: null },
+];
+
+const QUERY_RESULTS = {
+  columns: ['month', 'category', 'unique_customers', 'total_orders', 'total_revenue', 'avg_order_value', 'revenue_share_pct'],
+  rows: [
+    ['2024-12', 'Electronics', 12840, 18420, 2840200, 154.19, 34.2],
+    ['2024-12', 'Apparel', 9820, 15200, 1920480, 126.35, 23.1],
+    ['2024-12', 'Home & Garden', 7640, 11800, 1480900, 125.50, 17.8],
+    ['2024-12', 'Sports', 5420, 8900, 980340, 110.15, 11.8],
+    ['2024-12', 'Beauty', 4210, 7200, 640120, 88.91, 7.7],
+    ['2024-12', 'Books', 3180, 6800, 420800, 61.88, 5.4],
+    ['2024-11', 'Electronics', 11240, 16800, 2640100, 157.15, 35.1],
+    ['2024-11', 'Apparel', 8940, 13400, 1720320, 128.38, 22.9],
+    ['2024-11', 'Home & Garden', 6820, 10200, 1280700, 125.56, 17.0],
+    ['2024-11', 'Sports', 4880, 7800, 880240, 112.85, 11.7],
+    ['2024-11', 'Beauty', 3820, 6200, 580940, 93.70, 7.7],
+    ['2024-11', 'Books', 2940, 5800, 420800, 72.55, 5.6],
+    ['2024-10', 'Electronics', 10480, 15200, 2440280, 160.55, 34.8],
+    ['2024-10', 'Apparel', 8120, 12200, 1520180, 124.60, 21.7],
+    ['2024-10', 'Home & Garden', 6240, 9400, 1180540, 125.59, 16.9],
+  ]
+};
+
+const HISTORY = [
+  { sql: "SELECT DATE_TRUNC('month', created_at), SUM(revenue) FROM orders GROUP BY 1 ORDER BY 1 DESC", rows: 24, time: '2 mins ago', duration: '142ms' },
+  { sql: "SELECT customer_id, COUNT(*) as orders, SUM(revenue) as ltv FROM orders WHERE status = 'completed' GROUP BY 1 HAVING ltv > 1000", rows: 8420, time: '5 mins ago', duration: '284ms' },
+  { sql: "SELECT p.name, p.category, COUNT(oi.id) as sold FROM products p JOIN order_items oi ON p.id = oi.product_id GROUP BY 1,2 ORDER BY sold DESC LIMIT 20", rows: 20, time: '12 mins ago', duration: '98ms' },
+  { sql: "SELECT region, AVG(revenue) as avg_rev, PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY revenue) as median FROM orders GROUP BY region", rows: 8, time: '18 mins ago', duration: '67ms' },
+  { sql: "EXPLAIN ANALYZE SELECT * FROM sessions WHERE user_id = 12345 AND created_at > NOW() - INTERVAL '30 days'", rows: 1, time: '24 mins ago', duration: '12ms' },
+  { sql: "SELECT DATE(created_at), COUNT(*) FROM customers WHERE tier = 'gold' GROUP BY 1", rows: 365, time: '31 mins ago', duration: '201ms' },
+];
+
+const AI_INITIAL = [
+  {
+    role: 'ai',
+    content: 'Hi! I\'m your AI data assistant. I can help you write SQL queries, explain code, suggest optimizations, and generate Python/Pandas equivalents. What would you like to do?'
+  }
+];
+
+const CHART_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const CHART_DATA_REVENUE = [1.84, 1.92, 2.1, 2.04, 2.28, 2.44, 2.38, 2.52, 2.68, 2.44, 2.62, 2.84];
+const CHART_DATA_ORDERS = [14200, 15600, 17200, 16800, 18400, 19600, 19200, 20400, 21200, 19800, 21400, 22800];
+const CHART_CATS = ['Electronics', 'Apparel', 'Home', 'Sports', 'Beauty', 'Books'];
+const CHART_CAT_REV = [2840200, 1920480, 1480900, 980340, 640120, 420800];
+
+const COLOR_THEMES = {
+  amber: ['rgba(240,165,0,0.85)', 'rgba(240,165,0,0.6)', 'rgba(240,165,0,0.4)', 'rgba(240,165,0,0.3)', 'rgba(200,125,0,0.7)', 'rgba(160,90,0,0.6)'],
+  teal: ['rgba(0,200,160,0.85)', 'rgba(0,200,160,0.6)', 'rgba(0,200,160,0.4)', 'rgba(0,200,160,0.3)', 'rgba(0,160,130,0.7)', 'rgba(0,120,100,0.6)'],
+  mixed: ['rgba(240,165,0,0.85)', 'rgba(0,200,160,0.85)', 'rgba(124,110,245,0.85)', 'rgba(240,80,96,0.85)', 'rgba(48,208,128,0.85)', 'rgba(64,144,240,0.85)'],
+  violet: ['rgba(124,110,245,0.85)', 'rgba(124,110,245,0.6)', 'rgba(157,148,247,0.8)', 'rgba(74,63,212,0.7)', 'rgba(100,85,230,0.75)', 'rgba(157,148,247,0.5)'],
+};
+
+// ─── CHART DEFAULTS ───────────────────────────────────
+Chart.defaults.color = '#7a8aaa';
+Chart.defaults.borderColor = '#1a2340';
+Chart.defaults.font.family = "'JetBrains Mono', monospace";
+Chart.defaults.font.size = 11;
+
+// ─── SCHEMA TREE ──────────────────────────────────────
+function buildSchemaTree() {
+  const tree = document.getElementById('schema-tree');
+  const schemas = { public: [], analytics: [] };
+  TABLES.forEach(t => schemas[t.schema].push(t));
+
+  tree.innerHTML = Object.entries(schemas).map(([schema, tables]) => `
+    <div class="tree-node" onclick="toggleTreeNode(this)">
+      <span class="tree-caret">▶</span>
+      <span class="tree-icon text-muted">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      </span>
+      <span class="tree-label" style="color:var(--text-secondary);font-size:11px;font-family:var(--font-mono);">${schema}</span>
+    </div>
+    <div class="tree-children" style="display:none;">
+      ${tables.map(t => `
+        <div class="tree-node table" onclick="previewTable('${t.name}', event)">
+          <span class="tree-caret" onclick="toggleTableCols(this, event)">▶</span>
+          <span class="tree-icon" style="color:${t.type === 'view' ? 'var(--violet-light)' : 'var(--teal)'};">
+            ${t.type === 'view' ? `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>` : `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="9" x2="9" y2="21"/></svg>`}
+          </span>
+          <span class="tree-label">${t.name}</span>
+          <span class="tree-type">${t.rows}</span>
+        </div>
+        <div class="tree-children" style="display:none;">
+          ${COLUMNS.slice(0,4).map(c => `
+            <div class="tree-node column">
+              <span class="tree-caret"></span>
+              <span class="tree-icon" style="color:var(--text-muted);">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              </span>
+              <span class="tree-label">${c.name}</span>
+              <span class="tree-type">${c.type}</span>
+            </div>
+          `).join('')}
+        </div>
+      `).join('')}
+    </div>
+  `).join('');
+}
+
+function toggleTreeNode(node) {
+  const caret = node.querySelector('.tree-caret');
+  const next = node.nextElementSibling;
+  if (next && next.classList.contains('tree-children')) {
+    const open = next.style.display !== 'none';
+    next.style.display = open ? 'none' : 'block';
+    if (caret) caret.textContent = open ? '▶' : '▼';
+  }
+}
+
+function toggleTableCols(caretEl, e) {
+  e.stopPropagation();
+  const tableNode = caretEl.closest('.tree-node');
+  const colsDiv = tableNode.nextElementSibling;
+  if (colsDiv && colsDiv.classList.contains('tree-children')) {
+    const open = colsDiv.style.display !== 'none';
+    colsDiv.style.display = open ? 'none' : 'block';
+    caretEl.textContent = open ? '▶' : '▼';
+  }
+}
+
+function previewTable(name, e) {
+  e.stopPropagation();
+  setMainView('explorer', document.querySelector('.nav-item:nth-child(2)'));
+  showTableProfile(name);
+  showToast(`Previewing table: ${name}`, 'info');
+}
+
+// ─── TABLE GRID ───────────────────────────────────────
+function buildTableGrid() {
+  const grid = document.getElementById('table-grid');
+  grid.innerHTML = TABLES.map(t => `
+    <div class="table-card" onclick="showTableProfile('${t.name}')">
+      <div class="table-card-name">
+        ${t.type === 'view' ? '<span style="color:var(--violet-light);margin-right:4px;">[V]</span>' : ''}
+        ${t.schema}.${t.name}
+      </div>
+      <div class="table-card-meta">
+        <span class="meta-chip rows">${t.rows} rows</span>
+        <span class="meta-chip cols">${t.cols} cols</span>
+        <span class="meta-chip">${t.schema}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterTables(q) {
+  const cards = document.querySelectorAll('.table-card');
+  cards.forEach(c => {
+    const name = c.querySelector('.table-card-name').textContent.toLowerCase();
+    c.style.display = name.includes(q.toLowerCase()) ? '' : 'none';
+  });
+}
+
+function showTableProfile(name) {
+  setExplorerTab('profile', document.querySelector('.main-tab:nth-child(2)'));
+  const grid = document.getElementById('col-stats-grid');
+
+  grid.innerHTML = COLUMNS.map(c => `
+    <div class="col-stat-card">
+      <div class="col-stat-name">${c.name}</div>
+      <div class="col-stat-type">${c.type}</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${100 - c.nullPct}%"></div></div>
+      <div class="col-stat-nums">
+        <span>Nulls: <span style="color:${c.nullPct > 5 ? 'var(--red)' : 'var(--green)'}">${c.nullPct}%</span></span>
+        <span>Distinct: ${c.distinct}%</span>
+      </div>
+      ${c.min !== null ? `<div class="col-stat-nums" style="margin-top:4px;"><span>Min: ${c.min}</span><span>Max: ${c.max}</span></div>` : ''}
+    </div>
+  `).join('');
+
+  const freq = document.getElementById('freq-section');
+  freq.innerHTML = `
+    <div class="section-header">
+      <div class="section-title" style="font-size:13px;">Value Frequency — status</div>
+    </div>
+    <div style="max-width:400px;">
+      ${[['completed', 68], ['processing', 14], ['shipped', 10], ['cancelled', 5], ['refunded', 3]].map(([val, pct]) => `
+        <div class="freq-bar-item">
+          <div class="freq-label">${val}</div>
+          <div class="freq-track"><div class="freq-fill" style="width:${pct}%;"></div></div>
+          <div class="freq-count">${pct}%</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// ─── MAIN NAVIGATION ──────────────────────────────────
+function setMainView(view, navEl) {
+  state.currentView = view;
+
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  if (navEl) navEl.classList.add('active');
+
+  const views = ['editor', 'explorer', 'visualize', 'dashboard', 'history'];
+  views.forEach(v => {
+    const panel = document.getElementById(`${v}-view`);
+    if (panel) panel.classList.toggle('visible', v === view);
+  });
+
+  if (view === 'visualize' && !state.currentChartInstance) {
+    setTimeout(initMainChart, 100);
+  }
+  if (view === 'dashboard' && !state.dash1) {
+    setTimeout(initDashboardCharts, 100);
+  }
+}
+
+// ─── EXPLORER TABS ────────────────────────────────────
+function setExplorerTab(tab, el) {
+  document.querySelectorAll('.main-tab').forEach(t => t.classList.remove('active'));
+  if (el) el.classList.add('active');
+
+  document.getElementById('explorer-panel').style.display = tab === 'tables' ? 'block' : 'none';
+  document.getElementById('profile-panel').style.display = tab === 'profile' ? 'block' : 'none';
+  document.getElementById('stats-panel').style.display = tab === 'stats' ? 'block' : 'none';
+
+  if (tab === 'stats') buildStatsPanel();
+}
+
+function buildStatsPanel() {
+  const el = document.getElementById('stats-content');
+  el.innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;">
+      ${[
+        { col: 'revenue', mean: '142.38', median: '98.50', std: '184.20', p25: '48.99', p75: '198.40' },
+        { col: 'total_orders', mean: '3.8', median: '2', std: '4.2', p25: '1', p75: '5' },
+        { col: 'customer_id', mean: '124000', median: '124100', std: '71892', p25: '62050', p75: '186080' },
+      ].map(s => `
+        <div class="col-stat-card">
+          <div class="col-stat-name">${s.col}</div>
+          ${Object.entries(s).filter(([k]) => k !== 'col').map(([k, v]) => `
+            <div class="col-stat-nums" style="margin-top:5px;">
+              <span class="text-muted">${k}</span>
+              <span style="color:var(--amber-light);">${v}</span>
+            </div>
+          `).join('')}
+        </div>
+      `).join('')}
+    </div>
+    <div style="margin-top:16px;padding:14px;background:var(--bg-surface);border:1px solid var(--border-base);border-radius:var(--radius-md);">
+      <div class="config-label" style="margin-bottom:8px;">Correlation Matrix — Numeric Columns</div>
+      <table style="border-collapse:collapse;font-family:var(--font-mono);font-size:11px;">
+        <tr>
+          <th style="padding:6px 12px;color:var(--text-muted);text-align:left;"></th>
+          ${['revenue', 'orders', 'ltv'].map(c => `<th style="padding:6px 12px;color:var(--text-secondary);">${c}</th>`).join('')}
+        </tr>
+        ${[
+          ['revenue', '1.00', '0.82', '0.91'],
+          ['orders', '0.82', '1.00', '0.78'],
+          ['ltv', '0.91', '0.78', '1.00'],
+        ].map(([row, ...vals]) => `
+          <tr>
+            <td style="padding:6px 12px;color:var(--text-secondary);">${row}</td>
+            ${vals.map(v => {
+              const n = parseFloat(v);
+              const c = n > 0.9 ? 'var(--green)' : n > 0.7 ? 'var(--amber)' : 'var(--text-primary)';
+              return `<td style="padding:6px 12px;color:${c};text-align:center;">${v}</td>`;
+            }).join('')}
+          </tr>
+        `).join('')}
+      </table>
+    </div>
+  `;
+}
+
+// ─── SQL EDITOR ───────────────────────────────────────
+function updateLineNumbers() {
+  const ta = document.getElementById('sql-textarea');
+  const ln = document.getElementById('line-numbers');
+  const lines = ta.value.split('\n').length;
+  ln.innerHTML = Array.from({length: lines}, (_, i) => i + 1).join('<br>');
+}
+
+function updateCursor() {
+  const ta = document.getElementById('sql-textarea');
+  const val = ta.value.substring(0, ta.selectionStart);
+  const lines = val.split('\n');
+  const line = lines.length;
+  const col = lines[lines.length - 1].length + 1;
+  document.getElementById('cursor-pos').textContent = `Ln ${line}, Col ${col}`;
+  document.getElementById('selection-info').textContent = `Ln ${line}, Col ${col}`;
+}
+
+function handleTabKey(e) {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const ta = document.getElementById('sql-textarea');
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    ta.value = ta.value.substring(0, start) + '  ' + ta.value.substring(end);
+    ta.selectionStart = ta.selectionEnd = start + 2;
+    updateLineNumbers();
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    runQuery();
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+    e.preventDefault();
+    saveQuery();
+  }
+}
+
+// ─── QUERY RUNNER ─────────────────────────────────────
+function runQuery() {
+  if (state.queryRunning) {
+    cancelQuery();
+    return;
+  }
+
+  state.queryRunning = true;
+  const btn = document.getElementById('run-query-btn');
+  btn.classList.add('running');
+  btn.textContent = 'Cancel';
+  btn.style.background = 'var(--red)';
+
+  showToast('Running query...', 'info');
+
+  setTimeout(() => {
+    state.queryRunning = false;
+    btn.classList.remove('running');
+    btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg> Run Query`;
+    btn.style.background = '';
+
+    state.results = QUERY_RESULTS;
+    renderResults(QUERY_RESULTS);
+    document.getElementById('results-meta').innerHTML = `
+      <span class="count">${QUERY_RESULTS.rows.length} rows</span>
+      &nbsp;returned in&nbsp;
+      <span class="time">284ms</span>
+    `;
+    showToast(`Query completed — ${QUERY_RESULTS.rows.length} rows`, 'success');
+  }, 1200);
+}
+
+function cancelQuery() {
+  state.queryRunning = false;
+  const btn = document.getElementById('run-query-btn');
+  btn.classList.remove('running');
+  btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg> Run Query`;
+  btn.style.background = '';
+  showToast('Query cancelled', 'info');
+}
+
+function renderResults(data) {
+  const empty = document.getElementById('results-empty');
+  const table = document.getElementById('results-table');
+  const thead = document.getElementById('results-thead');
+  const tbody = document.getElementById('results-tbody');
+
+  empty.classList.add('hidden');
+  table.classList.remove('hidden');
+
+  thead.innerHTML = `<tr>${data.columns.map(c => `
+    <th onclick="sortResults('${c}')">
+      ${c} <span class="sort-icon">↕</span>
+    </th>
+  `).join('')}</tr>`;
+
+  tbody.innerHTML = data.rows.map(row => `
+    <tr>${row.map((cell, i) => {
+      const col = data.columns[i];
+      const isNum = typeof cell === 'number';
+      const isNull = cell === null;
+      const isBool = typeof cell === 'boolean';
+      const cls = isNum ? 'num' : isNull ? 'null' : '';
+      return `<td class="${cls}" title="${cell}">${isNull ? 'NULL' : cell}</td>`;
+    }).join('')}</tr>
+  `).join('');
+
+  // Also update JSON view
+  document.getElementById('results-json').textContent = JSON.stringify(
+    data.rows.map(row => Object.fromEntries(data.columns.map((c, i) => [c, row[i]]))),
+    null, 2
+  );
+
+  // Update explain
+  document.getElementById('explain-content').innerHTML = buildExplainPlan();
+}
+
+function buildExplainPlan() {
+  return `
+    <div style="font-family:var(--font-mono);font-size:12px;line-height:1.8;">
+      <div style="color:var(--text-secondary);margin-bottom:12px;">
+        QUERY PLAN — Total Cost: 14280.42 | Rows: 15 | Width: 56
+      </div>
+      ${[
+        { op: 'Sort', cost: '14280.42', rows: 15, extra: 'ORDER BY month DESC, total_revenue DESC', depth: 0, color: 'var(--amber)' },
+        { op: 'WindowAgg', cost: '14278.52', rows: 15, extra: 'OVER (PARTITION BY month)', depth: 1, color: 'var(--violet-light)' },
+        { op: 'HashAggregate', cost: '12840.18', rows: 15, extra: 'GROUP BY month, category', depth: 2, color: 'var(--teal)' },
+        { op: 'Hash Join', cost: '8920.44', rows: 248420, extra: 'Hash Cond: o.customer_id = c.id', depth: 3, color: 'var(--blue)' },
+        { op: 'Hash Join', cost: '4820.22', rows: 248420, extra: 'Hash Cond: o.product_id = p.id', depth: 4, color: 'var(--blue)' },
+        { op: 'Seq Scan on orders', cost: '2840.00', rows: 1200000, extra: 'Filter: (status != cancelled)', depth: 5, color: 'var(--red)' },
+        { op: 'Hash on products', cost: '140.00', rows: 8400, extra: 'Buckets: 1024', depth: 5, color: 'var(--green)' },
+        { op: 'Hash on customers', cost: '820.00', rows: 248000, extra: 'Filter: tier IN (gold, platinum)', depth: 4, color: 'var(--green)' },
+      ].map(n => `
+        <div style="display:flex;align-items:baseline;gap:12px;padding:5px 0;padding-left:${n.depth * 20}px;border-bottom:1px solid var(--border-dim);">
+          <div style="width:180px;flex-shrink:0;">
+            <span style="color:${n.color};font-weight:600;">${n.op}</span>
+          </div>
+          <div style="color:var(--text-muted);font-size:10px;width:120px;flex-shrink:0;">
+            cost=${n.cost}
+          </div>
+          <div style="color:var(--text-secondary);font-size:11px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+            ${n.extra}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    <div style="margin-top:16px;padding:12px;background:rgba(240,80,96,0.06);border:1px solid rgba(240,80,96,0.2);border-radius:var(--radius-md);">
+      <div style="font-size:11px;font-weight:600;color:var(--red);margin-bottom:6px;">Optimization Suggestions</div>
+      <div style="font-size:12px;color:var(--text-secondary);line-height:1.7;">
+        Sequential scan on <code style="color:var(--teal);font-family:var(--font-mono);background:var(--bg-panel);padding:1px 5px;border-radius:3px;">orders</code> — 
+        consider adding an index on <code style="color:var(--teal);font-family:var(--font-mono);background:var(--bg-panel);padding:1px 5px;border-radius:3px;">created_at</code> 
+        and <code style="color:var(--teal);font-family:var(--font-mono);background:var(--bg-panel);padding:1px 5px;border-radius:3px;">status</code>.
+        Estimated 6x speedup with: <br>
+        <code style="color:var(--amber-light);font-family:var(--font-mono);font-size:11px;">CREATE INDEX idx_orders_status_date ON orders(status, created_at) WHERE status NOT IN ('cancelled', 'refunded');</code>
+      </div>
+    </div>
+  `;
+}
+
+function sortResults(col) {
+  showToast(`Sorted by ${col}`, 'info');
+}
+
+function setResultsTab(tab, el) {
+  document.querySelectorAll('.results-tab').forEach(t => t.classList.remove('active'));
+  if (el) el.classList.add('active');
+
+  document.getElementById('results-table-view').classList.toggle('hidden', tab !== 'table');
+  document.getElementById('results-json-view').classList.toggle('hidden', tab !== 'json');
+  document.getElementById('results-explain-view').classList.toggle('hidden', tab !== 'explain');
+}
+
+// ─── TABS ─────────────────────────────────────────────
+let tabCount = 3;
+function selectTab(el, id) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function closeTab(e, el) {
+  e.stopPropagation();
+  const tab = el.closest('.tab');
+  tab.remove();
+  showToast('Tab closed', 'info');
+}
+
+function addTab() {
+  tabCount++;
+  const bar = document.querySelector('.tabs-bar');
+  const addBtn = bar.querySelector('.tab-add');
+  const tab = document.createElement('div');
+  tab.className = 'tab';
+  tab.innerHTML = `
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+    query_${tabCount}.sql
+    <span class="tab-close" onclick="closeTab(event, this)">×</span>
+  `;
+  tab.onclick = () => selectTab(tab, `tab${tabCount}`);
+  bar.insertBefore(tab, addBtn);
+  selectTab(tab, `tab${tabCount}`);
+  document.getElementById('sql-textarea').value = `-- New Query ${tabCount}\n\nSELECT * FROM `;
+  updateLineNumbers();
+}
+
+// ─── TOOLBAR ACTIONS ──────────────────────────────────
+function formatSQL() {
+  const ta = document.getElementById('sql-textarea');
+  // Simple mock format
+  const lines = ta.value.split('\n');
+  const formatted = lines.map(l => l.trimEnd()).join('\n');
+  ta.value = formatted;
+  updateLineNumbers();
+  showToast('SQL formatted', 'success');
+}
+
+function explainQuery() {
+  setResultsTab('explain', document.querySelector('.results-tab:nth-child(3)'));
+  if (!document.getElementById('results-explain-view').querySelector('div')) {
+    document.getElementById('explain-content').innerHTML = buildExplainPlan();
+  }
+  showToast('Explain plan generated', 'info');
+}
+
+function saveQuery() {
+  showToast('Query saved to project', 'success');
+}
+
+// ─── CHART BUILDER ────────────────────────────────────
+function initMainChart() {
+  const ctx = document.getElementById('main-chart');
+  if (!ctx) return;
+  if (state.currentChartInstance) state.currentChartInstance.destroy();
+
+  const theme = document.getElementById('color-theme')?.value || 'amber';
+  const colors = COLOR_THEMES[theme];
+
+  state.currentChartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: CHART_CATS,
+      datasets: [{
+        label: 'Total Revenue',
+        data: CHART_CAT_REV.map(v => v / 1000000),
+        backgroundColor: colors,
+        borderRadius: 4,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: { display: true, position: 'top' },
+        tooltip: {
+          backgroundColor: '#0f1527',
+          borderColor: '#1f2d4e',
+          borderWidth: 1,
+          titleColor: '#dde4f0',
+          bodyColor: '#7a8aaa',
+          callbacks: {
+            label: ctx => `$${ctx.parsed.y.toFixed(2)}M`
+          }
+        }
+      },
+      scales: {
+        x: { grid: { color: '#1a2340' } },
+        y: {
+          grid: { color: '#1a2340' },
+          ticks: { callback: v => `$${v}M` }
+        }
+      }
+    }
+  });
+}
+
+function setChartType(type, el) {
+  document.querySelectorAll('.chart-type-btn').forEach(b => b.classList.remove('active'));
+  if (el) el.classList.add('active');
+  state.chartType = type;
+  updateChart();
+}
+
+function updateChart() {
+  if (state.currentChartInstance) state.currentChartInstance.destroy();
+  const ctx = document.getElementById('main-chart');
+  if (!ctx) return;
+
+  const theme = document.getElementById('color-theme')?.value || 'amber';
+  const colors = COLOR_THEMES[theme];
+  const type = state.chartType;
+
+  let data, options;
+  const isCircular = ['doughnut', 'polarArea', 'pie'].includes(type);
+
+  data = {
+    labels: CHART_CATS,
+    datasets: [{
+      label: 'Revenue (M)',
+      data: CHART_CAT_REV.map(v => +(v / 1000000).toFixed(2)),
+      backgroundColor: colors,
+      borderColor: isCircular ? 'rgba(0,0,0,0.2)' : colors.map(c => c.replace('0.85', '1')),
+      borderWidth: isCircular ? 2 : 0,
+      borderRadius: type === 'bar' ? 4 : 0,
+      tension: 0.4,
+      fill: type === 'line',
+      pointBackgroundColor: colors[0],
+      pointRadius: 4,
+    }]
+  };
+
+  options = {
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: {
+      legend: { display: true, position: 'top' },
+      tooltip: {
+        backgroundColor: '#0f1527',
+        borderColor: '#1f2d4e',
+        borderWidth: 1,
+        titleColor: '#dde4f0',
+        bodyColor: '#7a8aaa',
+      }
+    }
+  };
+
+  if (!isCircular) {
+    options.scales = {
+      x: { grid: { color: '#1a2340' } },
+      y: { grid: { color: '#1a2340' }, ticks: { callback: v => `$${v}M` } }
+    };
+  }
+
+  state.currentChartInstance = new Chart(ctx, { type, data, options });
+}
+
+function saveChart() {
+  showToast('Chart saved to dashboard', 'success');
+}
+
+// ─── DASHBOARD ────────────────────────────────────────
+function buildDashboard() {
+  const grid = document.getElementById('dashboard-grid');
+  const kpis = [
+    { label: 'Total Revenue', value: '$8.32M', delta: '+12.4%', dir: 'up', accent: 'amber' },
+    { label: 'Active Customers', value: '42.8K', delta: '+8.1%', dir: 'up', accent: 'teal' },
+    { label: 'Avg Order Value', value: '$142', delta: '-2.3%', dir: 'down', accent: 'violet' },
+    { label: 'Conversion Rate', value: '3.84%', delta: '+0.4pp', dir: 'up', accent: 'green' },
+    { label: 'Churn Rate', value: '1.92%', delta: '-0.3pp', dir: 'up', accent: 'blue' },
+    { label: 'New Customers', value: '5.12K', delta: '+18.2%', dir: 'up', accent: 'red' },
+  ];
+  grid.innerHTML = kpis.map(k => `
+    <div class="kpi-card ${k.accent}">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      <div class="kpi-delta ${k.dir}">${k.dir === 'up' ? '▲' : '▼'} ${k.delta} vs last period</div>
+    </div>
+  `).join('');
+}
+
+function initDashboardCharts() {
+  const ctx1 = document.getElementById('dash-chart-1');
+  const ctx2 = document.getElementById('dash-chart-2');
+  if (!ctx1 || !ctx2) return;
+
+  if (state.dash1) state.dash1.destroy();
+  if (state.dash2) state.dash2.destroy();
+
+  state.dash1 = new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels: CHART_CATS,
+      datasets: [{
+        label: 'Revenue',
+        data: CHART_CAT_REV.map(v => +(v / 1000000).toFixed(2)),
+        backgroundColor: COLOR_THEMES.mixed,
+        borderRadius: 3,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: '#1a2340' } },
+        y: { grid: { color: '#1a2340' }, ticks: { callback: v => `$${v}M` } }
+      }
+    }
+  });
+
+  state.dash2 = new Chart(ctx2, {
+    type: 'line',
+    data: {
+      labels: CHART_LABELS,
+      datasets: [{
+        label: 'Revenue (M)',
+        data: CHART_DATA_REVENUE,
+        borderColor: 'rgba(0,200,160,0.9)',
+        backgroundColor: 'rgba(0,200,160,0.08)',
+        tension: 0.4,
+        fill: true,
+        pointBackgroundColor: 'rgba(0,200,160,0.9)',
+        pointRadius: 3,
+      }, {
+        label: 'Target',
+        data: CHART_DATA_REVENUE.map(v => +(v * 0.95).toFixed(2)),
+        borderColor: 'rgba(240,165,0,0.5)',
+        borderDash: [6, 3],
+        tension: 0.4,
+        fill: false,
+        pointRadius: 0,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: true, position: 'top' } },
+      scales: {
+        x: { grid: { color: '#1a2340' } },
+        y: { grid: { color: '#1a2340' }, ticks: { callback: v => `$${v}M` } }
+      }
+    }
+  });
+}
+
+// ─── HISTORY ──────────────────────────────────────────
+function buildHistory() {
+  const list = document.getElementById('history-list');
+  list.innerHTML = HISTORY.map(h => `
+    <div class="history-item" onclick="loadHistoryQuery('${h.sql.replace(/'/g, "\\'")}')">
+      <div class="history-sql">${h.sql}</div>
+      <div class="history-meta">
+        <span class="rows">${h.rows.toLocaleString()} rows</span>
+        <span>${h.duration}</span>
+        <span class="time-ago">${h.time}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function loadHistoryQuery(sql) {
+  setMainView('editor', document.querySelector('.nav-item'));
+  document.getElementById('sql-textarea').value = sql;
+  updateLineNumbers();
+  showToast('Query loaded from history', 'info');
+}
+
+// ─── AI ASSISTANT ─────────────────────────────────────
+const AI_RESPONSES = {
+  default: [
+    'Let me analyze your query...',
+    'I can help with that!',
+    'Here\'s what I found:'
+  ],
+  explain: `This query performs a **monthly revenue breakdown by product category** using several advanced SQL techniques:
+
+1. **DATE_TRUNC** — Truncates timestamps to month granularity for grouping
+2. **Window Function** — Calculates each category's % share of monthly revenue using SUM OVER PARTITION
+3. **Multiple JOINs** — Links orders to products and customers tables
+4. **HAVING equivalent** — Filters to premium customer tiers (gold, platinum, enterprise)
+
+The result gives you a month-over-month view of revenue distribution across categories.`,
+
+  optimize: `**Performance Analysis:**
+
+Current bottleneck: Sequential scan on \`orders\` (1.2M rows)
+
+Recommended indexes:
+\`\`\`sql
+-- Partial index for non-cancelled orders
+CREATE INDEX idx_orders_active 
+  ON orders(created_at, product_id, customer_id)
+  WHERE status NOT IN ('cancelled', 'refunded');
+
+-- Statistics update
+ANALYZE orders;
+\`\`\`
+
+Expected improvement: **~6-8x faster** (from ~284ms to ~40ms)`,
+
+  python: `**Python / Pandas Equivalent:**
+
+\`\`\`python
+import pandas as pd
+
+df = orders.merge(products, left_on='product_id', right_on='id')
+           .merge(customers, left_on='customer_id', right_on='id')
+
+df = df[
+    (df['created_at'] >= '2024-01-01') &
+    (~df['status'].isin(['cancelled', 'refunded'])) &
+    (df['tier'].isin(['gold', 'platinum', 'enterprise']))
+]
+
+result = df.groupby([
+    pd.Grouper(key='created_at', freq='ME'), 
+    'category'
+]).agg(
+    unique_customers=('customer_id', 'nunique'),
+    total_orders=('id', 'count'),
+    total_revenue=('revenue', 'sum'),
+    avg_order_value=('revenue', 'mean')
+).reset_index()
+\`\`\``,
+};
+
+function initAI() {
+  const messages = document.getElementById('ai-messages');
+  messages.innerHTML = '';
+  AI_INITIAL.forEach(m => addAIMessage(m.role, m.content));
+}
+
+function addAIMessage(role, content) {
+  const messages = document.getElementById('ai-messages');
+  const div = document.createElement('div');
+  div.className = 'ai-message';
+
+  // Process markdown-like formatting
+  const formatted = content
+    .replace(/\*\*(.*?)\*\*/g, '<strong style="color:var(--text-bright)">$1</strong>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/```[\w]*\n?([\s\S]*?)```/g, '<pre>$1</pre>')
+    .replace(/\n/g, '<br>');
+
+  div.innerHTML = `
+    <div class="ai-avatar ${role}">${role === 'ai' ? 'AI' : 'U'}</div>
+    <div class="ai-bubble ${role === 'user' ? 'user' : ''}">${formatted}</div>
+  `;
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function sendAI(prompt) {
+  const input = document.getElementById('ai-input');
+  const text = prompt || input.value.trim();
+  if (!text) return;
+
+  addAIMessage('user', text);
+  input.value = '';
+
+  // Hide quick prompts after first use
+  document.getElementById('ai-quick-prompts').style.display = 'none';
+
+  // Determine response
+  let response;
+  const lower = text.toLowerCase();
+  if (lower.includes('explain') || lower.includes('what does')) response = AI_RESPONSES.explain;
+  else if (lower.includes('optim') || lower.includes('index') || lower.includes('performance')) response = AI_RESPONSES.optimize;
+  else if (lower.includes('python') || lower.includes('pandas')) response = AI_RESPONSES.python;
+  else if (lower.includes('sales') || lower.includes('month')) {
+    response = `Here's a query for monthly sales in 2024:
+
+\`\`\`sql
+SELECT
+  DATE_TRUNC('month', created_at) AS month,
+  COUNT(*) AS total_orders,
+  SUM(revenue) AS total_revenue
+FROM orders
+WHERE created_at >= '2024-01-01'
+  AND created_at < '2025-01-01'
+  AND status = 'completed'
+GROUP BY 1
+ORDER BY 1;
+\`\`\`
+
+This will return 12 rows, one per month, with order counts and revenue totals.`;
+  } else {
+    response = `I can help with that! Based on your current query and database schema, here are some suggestions:
+
+- Your **orders** table has 1.2M rows — consider adding filters early
+- The **customers** table join may benefit from an index on \`tier\`
+- Consider using **CTEs** to improve readability for complex queries
+
+Would you like me to rewrite this query with these optimizations?`;
+  }
+
+  // Simulate AI thinking
+  setTimeout(() => addAIMessage('ai', response), 600);
+}
+
+function handleAIKeydown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendAI();
+  }
+}
+
+function toggleAI() {
+  state.aiOpen = !state.aiOpen;
+  document.getElementById('ai-panel').classList.toggle('open', state.aiOpen);
+  // Adjust main layout
+  document.getElementById('main').style.marginRight = state.aiOpen ? '320px' : '0';
+}
+
+// ─── CONNECTIONS ──────────────────────────────────────
+function selectConn(el, name) {
+  document.querySelectorAll('.conn-item').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('conn-status').textContent = `PostgreSQL • ${name} • localhost:5432`;
+  showToast(`Switched to ${name}`, 'success');
+}
+
+function openModal(id) {
+  document.getElementById(`${id}-overlay`).classList.add('open');
+}
+
+function closeModal(id) {
+  document.getElementById(`${id}-overlay`).classList.remove('open');
+}
+
+function closeModalOnOverlay(e, id) {
+  if (e.target === e.currentTarget) closeModal(id);
+}
+
+function selectDBType(el) {
+  document.querySelectorAll('.db-type-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function testConnection() {
+  const btn = event.currentTarget;
+  btn.textContent = 'Testing...';
+  btn.disabled = true;
+  setTimeout(() => {
+    btn.textContent = 'Test Connection';
+    btn.disabled = false;
+    showToast('Connection successful!', 'success');
+  }, 1500);
+}
+
+function saveConnection() {
+  closeModal('conn-modal');
+  showToast('Connection saved and encrypted', 'success');
+}
+
+// ─── EXPORT ───────────────────────────────────────────
+function exportCSV() {
+  if (!state.results) return showToast('No results to export', 'error');
+  const { columns, rows } = state.results;
+  const csv = [columns.join(','), ...rows.map(r => r.join(','))].join('\n');
+  downloadFile(csv, 'results.csv', 'text/csv');
+  showToast('Exported as CSV', 'success');
+}
+
+function exportJSON() {
+  if (!state.results) return showToast('No results to export', 'error');
+  const { columns, rows } = state.results;
+  const data = rows.map(r => Object.fromEntries(columns.map((c, i) => [c, r[i]])));
+  downloadFile(JSON.stringify(data, null, 2), 'results.json', 'application/json');
+  showToast('Exported as JSON', 'success');
+}
+
+function exportExcel() {
+  showToast('Exporting as Excel...', 'info');
+  setTimeout(() => showToast('Excel file downloaded', 'success'), 800);
+}
+
+function exportAnalysis() {
+  showToast('Generating PDF report...', 'info');
+  setTimeout(() => showToast('Analysis report exported', 'success'), 1200);
+}
+
+function exportDashboard() {
+  showToast('Exporting dashboard as PDF...', 'info');
+  setTimeout(() => showToast('Dashboard PDF ready', 'success'), 1000);
+}
+
+function copyResults() {
+  if (!state.results) return showToast('No results to copy', 'error');
+  navigator.clipboard?.writeText(JSON.stringify(state.results.rows));
+  showToast('Results copied to clipboard', 'success');
+}
+
+function downloadFile(content, filename, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ─── THEME ────────────────────────────────────────────
+function toggleTheme() {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', state.theme);
+
+  // Update chart defaults
+  const textColor = state.theme === 'light' ? '#4a5580' : '#7a8aaa';
+  const gridColor = state.theme === 'light' ? '#d0d4e8' : '#1a2340';
+  Chart.defaults.color = textColor;
+  Chart.defaults.borderColor = gridColor;
+
+  // Rebuild charts
+  if (state.currentChartInstance) { updateChart(); }
+  if (state.dash1) { state.dash1.destroy(); state.dash2.destroy(); state.dash1 = null; state.dash2 = null; initDashboardCharts(); }
+
+  showToast(`${state.theme === 'dark' ? 'Dark' : 'Light'} theme enabled`, 'info');
+}
+
+// ─── TOAST ───────────────────────────────────────────
+function showToast(msg, type = 'info') {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+
+  const icons = { success: '✓', error: '✗', info: 'i' };
+  const colors = { success: 'var(--green)', error: 'var(--red)', info: 'var(--teal)' };
+
+  toast.innerHTML = `
+    <span class="toast-icon" style="color:${colors[type]};font-weight:700;font-family:var(--font-mono);">${icons[type]}</span>
+    <span>${msg}</span>
+  `;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateX(100%)'; toast.style.transition = 'all 0.3s'; setTimeout(() => toast.remove(), 300); }, 3000);
+}
+
+// ─── RESIZE PANEL ─────────────────────────────────────
+(function initResize() {
+  const handle = document.getElementById('resize-handle');
+  const main = document.getElementById('main');
+  let dragging = false, startY = 0, startH = 0;
+
+  handle.addEventListener('mousedown', e => {
+    dragging = true;
+    startY = e.clientY;
+    const results = document.getElementById('results-area');
+    startH = results.offsetHeight;
+    document.body.style.cursor = 'row-resize';
+    document.body.style.userSelect = 'none';
+  });
+
+  document.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    const delta = startY - e.clientY;
+    const newH = Math.max(80, Math.min(600, startH + delta));
+    document.documentElement.style.setProperty('--results-h', newH + 'px');
+  });
+
+  document.addEventListener('mouseup', () => {
+    dragging = false;
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+  });
+})();
+
+// ─── KEYBOARD SHORTCUTS ───────────────────────────────
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && document.activeElement !== document.getElementById('ai-input')) {
+    runQuery();
+  }
+  if (e.key === 'Escape') {
+    if (state.aiOpen) toggleAI();
+    closeModal('conn-modal');
+  }
+});
+
+// ─── INIT ─────────────────────────────────────────────
+(function init() {
+  buildSchemaTree();
+  buildTableGrid();
+  buildHistory();
+  buildDashboard();
+  initAI();
+  updateLineNumbers();
+
+  // Keyboard shortcut for AI
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'A') {
+      e.preventDefault();
+      toggleAI();
+    }
+  });
+})();
+</script>
+</body>
+</html>
